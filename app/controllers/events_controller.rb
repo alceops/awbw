@@ -1,5 +1,5 @@
 class EventsController < ApplicationController
-  include AhoyTracking, TagAssignable
+  include AhoyTracking, TagAssignable, EventRegistrationSession
   skip_before_action :authenticate_user!, only: [ :index, :show ]
   skip_before_action :verify_authenticity_token, only: [ :preview ]
   before_action :set_event, only: %i[ show edit update destroy preview manage preview_reminder send_reminder copy_registration_form ]
@@ -8,12 +8,14 @@ class EventsController < ApplicationController
     authorize!
     base_scope = authorized_scope(Event.all)
     @events  = base_scope.search_by_params(params).order(start_date: :desc)
+    persist_reg_slug_from_params
   end
 
   def show
     authorize! @event
     @event = @event.decorate
     track_view(@event)
+    persist_reg_slug_from_params
   end
 
   def new
@@ -263,6 +265,12 @@ class EventsController < ApplicationController
 
   def set_event
     @event = Event.find(params[:id])
+  end
+
+  def persist_reg_slug_from_params
+    return unless params[:reg].present?
+    reg = EventRegistration.find_by(slug: params[:reg])
+    store_event_reg_slug(reg.event_id, reg.slug) if reg&.active?
   end
 
   def event_params

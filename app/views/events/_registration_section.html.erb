@@ -1,7 +1,8 @@
 <% instance ||= 1 %>
 <% button_text ||= "Register" %>
 <% registered = event.actively_registered?(current_user&.person) %>
-<% slug_registration = params[:reg].present? ? EventRegistration.find_by(slug: params[:reg], event_id: event.id) : nil %>
+<% reg_slug = params[:reg].presence || session.dig(:event_reg_slugs, event.id.to_s) %>
+<% slug_registration = reg_slug ? EventRegistration.find_by(slug: reg_slug, event_id: event.id) : nil %>
 <% slug_registered = slug_registration&.active? %>
 <% slug_cancelled = slug_registration.present? && slug_registration.status == "cancelled" %>
 <%= tag.div id: dom_id(event.object, "registration_section_#{instance}"), class: "registration-section flex flex-col items-center gap-4 mb-6" do %>

@@ -34,6 +34,11 @@
 
   <!-- Location + Times + Buttons (bottom-aligned group) -->
   <% registered = current_user && event.actively_registered?(current_user.person) %>
+  <% unless registered
+       reg_slug = session.dig(:event_reg_slugs, event.id.to_s)
+       slug_registration = reg_slug ? EventRegistration.find_by(slug: reg_slug, event_id: event.id) : nil
+       slug_registered = slug_registration&.active?
+     end %>
   <div class="mt-auto flex flex-col gap-4">
     <div class="text-sm text-gray-700 leading-none">
       <% if event.location.present? %>
@@ -64,6 +69,11 @@
                   class: "btn px-3 py-2 text-xs uppercase leading-tight text-white hover:bg-white event-view-registration-btn",
                   style: "font-family: 'Telefon Bold', sans-serif; background-color: rgb(22, 101, 52); border: 2px solid rgb(22, 101, 52);" %>
       <% end %>
+    <% elsif slug_registered %>
+      <%= link_to "View registration", registration_ticket_path(slug_registration.slug),
+                  data: { turbo_frame: "_top" },
+                  class: "btn px-3 py-2 text-xs uppercase leading-tight text-white hover:bg-white event-view-registration-btn",
+                  style: "font-family: 'Telefon Bold', sans-serif; background-color: rgb(22, 101, 52); border: 2px solid rgb(22, 101, 52);" %>
     <% elsif event.ended? %>
       <span class="text-sm text-gray-500 italic">Event ended</span>
       <% if allowed_to?(:manage?, event) %>

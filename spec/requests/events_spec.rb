@@ -29,6 +29,13 @@ RSpec.describe "Events", type: :request do
       expect(response).to have_http_status(:ok)
     end
 
+    it "stores reg slug in session when reg param is present" do
+      sign_in user
+      registration = create(:event_registration, event: event, registrant: create(:person))
+      get events_path(reg: registration.slug)
+      expect(session[:event_reg_slugs]).to eq({ event.id.to_s => registration.slug })
+    end
+
     context "when user time_zone is set" do
       # 19:00 UTC = 12:00 noon PT = 15:00 (3 pm) ET (June 15, 2031 with DST)
       let(:utc_start) { Time.utc(2031, 6, 15, 19, 0, 0) }
@@ -64,6 +71,20 @@ RSpec.describe "Events", type: :request do
   end
 
   describe "GET /show" do
+    it "stores reg slug in session when reg param is present" do
+      sign_in user
+      registration = create(:event_registration, event: event, registrant: create(:person))
+      get event_path(event, reg: registration.slug)
+      expect(session[:event_reg_slugs]).to eq({ event.id.to_s => registration.slug })
+    end
+
+    it "does not store slug for cancelled registrations" do
+      sign_in user
+      registration = create(:event_registration, event: event, registrant: create(:person), status: "cancelled")
+      get event_path(event, reg: registration.slug)
+      expect(session[:event_reg_slugs]).to be_nil
+    end
+
     context "when event has ended" do
       let(:ended_event) { create(:event, :published, :ended) }
 

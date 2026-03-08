@@ -18,6 +18,20 @@ RSpec.describe "Events::Registrations", type: :request do
         get registration_ticket_path(registration.slug)
         expect(response).to have_http_status(:success)
       end
+
+      it "stores the slug in session for active registrations" do
+        get registration_ticket_path(registration.slug)
+        expect(session[:event_reg_slugs]).to eq({ event.id.to_s => registration.slug })
+      end
+    end
+
+    context "when the registration is cancelled" do
+      before { registration.update!(status: "cancelled") }
+
+      it "does not store the slug in session" do
+        get registration_ticket_path(registration.slug)
+        expect(session[:event_reg_slugs]).to be_nil
+      end
     end
 
     context "as an admin" do
@@ -94,6 +108,15 @@ RSpec.describe "Events::Registrations", type: :request do
       expect(flash[:notice]).to eq("Your registration has been cancelled.")
     end
 
+    it "clears the slug from session" do
+      # First store the slug via show
+      get registration_ticket_path(registration.slug)
+      expect(session[:event_reg_slugs][event.id.to_s]).to eq(registration.slug)
+
+      post registration_cancel_path(registration.slug)
+      expect(session[:event_reg_slugs][event.id.to_s]).to be_nil
+    end
+
     it "does not cancel an already cancelled registration" do
       registration.update!(status: "cancelled")
 
@@ -124,6 +147,11 @@ RSpec.describe "Events::Registrations", type: :request do
       expect(registration.reload.status).to eq("registered")
       expect(response).to redirect_to(registration_ticket_path(registration.slug))
       expect(flash[:notice]).to eq("Your registration has been reactivated.")
+    end
+
+    it "stores the slug in session after reactivation" do
+      post registration_reactivate_path(registration.slug)
+      expect(session[:event_reg_slugs]).to eq({ event.id.to_s => registration.slug })
     end
 
     it "does not reactivate an already active registration" do
@@ -207,6 +235,12 @@ RSpec.describe "Events::Registrations", type: :request do
           %w[event_registration_confirmation event_registration_confirmation_fyi]
         )
       end
+
+      it "stores the slug in session" do
+        post event_registrant_registration_path(event_id: event.id)
+        reg = EventRegistration.last
+        expect(session[:event_reg_slugs]).to eq({ event.id.to_s => reg.slug })
+      end
     end
 
     context "when a cancelled registration exists" do
@@ -242,6 +276,11 @@ RSpec.describe "Events::Registrations", type: :request do
         expect(cancelled_registration.reload.status).to eq("registered")
         expect(response).to redirect_to(registration_ticket_path(cancelled_registration.slug))
         expect(flash[:notice]).to eq("Your registration has been reactivated.")
+      end
+
+      it "stores the slug in session on reactivation" do
+        post event_registrant_registration_path(event_id: event.id)
+        expect(session[:event_reg_slugs]).to eq({ event.id.to_s => cancelled_registration.slug })
       end
     end
 

@@ -1,5 +1,6 @@
 module Events
   class RegistrationsController < ApplicationController
+    include EventRegistrationSession
     before_action :authenticate_user!, only: [ :create, :destroy ]
     before_action :set_event, only: [ :create, :destroy ]
     before_action :set_registrant, only: [ :create, :destroy ]
@@ -7,6 +8,7 @@ module Events
 
     def show
       authorize! @event_registration, to: :show_public?
+      store_event_reg_slug(@event_registration.event_id, @event_registration.slug) if @event_registration.active?
     end
 
     def resend_confirmation
@@ -20,6 +22,7 @@ module Events
 
       if @event_registration.active?
         @event_registration.update!(status: "cancelled")
+        clear_event_reg_slug(@event_registration.event_id)
         redirect_to registration_ticket_path(@event_registration.slug), notice: "Your registration has been cancelled."
       else
         redirect_to registration_ticket_path(@event_registration.slug), alert: "Registration is already cancelled."
@@ -31,6 +34,7 @@ module Events
 
       if @event_registration.status == "cancelled"
         @event_registration.update!(status: "registered")
+        store_event_reg_slug(@event_registration.event_id, @event_registration.slug)
         redirect_to registration_ticket_path(@event_registration.slug), notice: "Your registration has been reactivated."
       else
         redirect_to registration_ticket_path(@event_registration.slug), alert: "Registration is not cancelled."
@@ -44,6 +48,7 @@ module Events
         authorize! existing
         existing.update!(status: "registered")
         send_registration_notifications(existing)
+        store_event_reg_slug(@event.id, existing.slug)
         success = "Your registration has been reactivated."
         respond_to do |format|
           format.turbo_stream { flash.now[:notice] = success }
@@ -57,6 +62,7 @@ module Events
 
       if @event_registration.save
         send_registration_notifications(@event_registration)
+        store_event_reg_slug(@event.id, @event_registration.slug)
         success = "You have successfully registered for this event."
         respond_to do |format|
           format.turbo_stream { flash.now[:notice] = success }

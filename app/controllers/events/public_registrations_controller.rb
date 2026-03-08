@@ -1,5 +1,6 @@
 module Events
   class PublicRegistrationsController < ApplicationController
+    include EventRegistrationSession
     skip_before_action :authenticate_user!, only: [ :new, :create, :show ]
     before_action :set_event
     before_action :ensure_registerable, only: [ :new, :create ]
@@ -53,6 +54,7 @@ module Events
       )
 
       if result.success?
+        store_event_reg_slug(@event.id, result.event_registration.slug)
         redirect_to registration_ticket_path(result.event_registration.slug),
                     notice: "You have been successfully registered!"
       else
