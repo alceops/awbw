@@ -2,7 +2,7 @@ class PersonPolicy < ApplicationPolicy
   # See https://actionpolicy.evilmartians.io/#/writing_policies
 
   def index?
-    admin?
+    authenticated?
   end
 
   def show?
@@ -26,7 +26,7 @@ class PersonPolicy < ApplicationPolicy
   end
 
   def search?
-    admin?
+    authenticated?
   end
 
   # Scoping
@@ -34,7 +34,7 @@ class PersonPolicy < ApplicationPolicy
 
   relation_scope do |relation|
     next relation if admin?
-    relation.searchable.with_active_affiliations
+    relation.searchable.with_active_affiliations.where_user_not_locked
   end
 
   private
